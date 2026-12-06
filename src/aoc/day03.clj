@@ -12,6 +12,16 @@
      :height height
      :data rows}))
 
+(defn print-grid [{:keys [data]}]
+  (doseq [row data]
+    (println data)))
+
+(defn- square-spots [[x y] [dx dy]]
+  [[x y]
+   [(+ x dx) (+ y dy)]
+   [(- (+ x dx) dy) (+ y dy dx)]
+   [(- x dy) (+ y dx)]])
+
 (defn part-1 [input]
   (let [{:keys [width height data]} (parse-input input)
         coords (for [y (range height)
@@ -21,38 +31,87 @@
                  (get-in data [y x]))
         tree? (fn [pt]
                 (= \# (sample pt)))
-        square? (fn [[x y] d]
-                  (and (tree? [x y])
-                       (tree? [(+ x d) y])
-                       (tree? [x (+ y d)])
-                       (tree? [(+ x d) (+ y d)])))
+        square? (fn [[a b c d]]
+                  (and (tree? a)
+                       (tree? b)
+                       (tree? c)
+                       (tree? d)))
         count-square (fn [[x _ :as pt]]
                        (when (tree? pt)
                          (let [xs (- width x)]
-                           (count (filter identity (map (partial square? pt) (range 1 xs)))))))]
+                           (->> (range 1 xs)
+                                (map #(square-spots pt [%1 0]))
+                                (map square?)
+                                (filter identity)
+                                count))))]
     (reduce + (keep count-square coords))))
 
-#_(defn part-2 [input])
+(defn part-2 [input]
+  (let [{:keys [width height data]} (parse-input input)
+        coords (for [y (range height)
+                     x (range width)]
+                 [x y])
+        sample (fn [[x y]]
+                 (get-in data [y x]))
+        tree? (fn [pt]
+                (= \# (sample pt)))
+        square? (fn [[a b c d]]
+                  (and (tree? a)
+                       (tree? b)
+                       (tree? c)
+                       (tree? d)))
+        all-squares (fn [[x y :as pt]]
+                      (for [xs (range 1 (- width x))
+                            ys (range (- height y))]
+                        (square-spots pt [xs ys])))
+        count-squares (fn [pt]
+                        (when (tree? pt)
+                          (->> pt
+                               all-squares
+                               (map square?)
+                               (filter identity)
+                               count)))]
+    (reduce + 0 (keep count-squares coords))))
 
 (comment
-  (part-1
+  (part-2
    "#...#
 .....
 .....
 .....
 #...#")
 
-  (try
-    (part-1 "#.#.#
+  (part-2 ".#...
+....#
+.....
+#....
+...#.")
+
+  (part-2 "#######
+#######
+#######
+#######
+#######
+#######
+#######")
+
+  (part-1 "#.#.#
 .....
 #.#.#
 .....
-#.#.#") (catch Exception e
-          (.printStackTrace e)))
+#.#.#")
+
   (part-1 "#####
 #####
 #####
 #####
 #####")
+
+  (let [g (part-2 ".#...
+ ....#
+ .....
+ #....
+ ...#.")]
+    (print-grid g))
 
   (aoc/run-day 3))
