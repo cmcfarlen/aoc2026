@@ -1,5 +1,5 @@
 {:paths ["src" "resources"]
- :deps  {}
+ :deps  {org.clojure/math.combinatorics {:mvn/version "0.3.0"}}
  :aliases
  {:neil {:project {:name aoc2026/aoc2026}}
   :day {:main-opts ["-m" "aoc.runner"]}}}
